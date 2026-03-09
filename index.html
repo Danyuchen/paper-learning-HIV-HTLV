@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViralOnc Insights | Daily High-IF Paper Analysis</title>
+    <meta name="description" content="Daily analysis of high impact factor (IF > 25) papers on somatic mutations, viruses, HIV, HTLV, and leukemia.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span class="logo-icon">🧬</span>
+            <span class="logo-text">ViralOnc Insights</span>
+        </div>
+        <div class="nav-links">
+            <a href="#" class="active">Daily Papers</a>
+            <a href="#">Categories</a>
+            <a href="#">About</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="hero">
+            <div class="hero-content">
+                <span class="badge">IF > 25</span>
+                <h1>Decoding the leading edge of <span class="text-gradient">Virology & Oncology</span></h1>
+                <p>Tracking high-impact daily research in somatic mutations, viruses, HIV, HTLV, and leukemia.</p>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-val">5</span>
+                    <span class="stat-label">Core Fields</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-val">>25</span>
+                    <span class="stat-label">Impact Factor</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-val">24h</span>
+                    <span class="stat-label">Update Cycle</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="papers-grid" id="papers-container">
+            <!-- Papers will be injected by JS -->
+        </section>
+    </main>
+
+    <!-- Modal for paper details -->
+    <div class="modal-overlay" id="paper-modal">
+        <div class="modal-content">
+            <button class="close-btn" id="close-modal">&times;</button>
+            <div class="modal-body" id="modal-body-content">
+                <!-- Content injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
