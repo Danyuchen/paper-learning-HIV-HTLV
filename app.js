@@ -621,8 +621,14 @@ analyzeBtn.addEventListener('click', () => {
     }, 1500); // Step 1 takes 1.5 seconds
 });
 
-// Initialize rendering on load
-renderPapers();
+// Automatically fetch the latest papers on load quietly
+document.addEventListener('DOMContentLoaded', () => {
+    // Initial render of hardcoded papers
+    renderPapers();
+
+    // Fetch live data immediately in the background
+    autoUpdateDailyPapers(true);
+});
 
 // Update Countdown to next 7:00 AM
 function updateCountdown() {
@@ -647,25 +653,27 @@ function updateCountdown() {
 
     // Attempt an auto-update if it hits exactly 00:00:00
     if (h === '00' && m === '00' && s === '00') {
-        autoUpdateDailyPapers();
+        autoUpdateDailyPapers(false);
     }
 }
 
-function autoUpdateDailyPapers() {
-    // Show a global notification and trigger the auto-analyzer mock
-    const notif = document.createElement('div');
-    notif.style.position = 'fixed';
-    notif.style.top = '20px';
-    notif.style.right = '20px';
-    notif.style.background = 'var(--accent-1)';
-    notif.style.color = '#fff';
-    notif.style.padding = '1rem 2rem';
-    notif.style.borderRadius = '8px';
-    notif.style.zIndex = '9999';
-    notif.style.boxShadow = '0 10px 30px rgba(99, 102, 241, 0.4)';
-    notif.innerHTML = '<strong>⏰ 7:00 AM Auto-Update Triggered!</strong> Fetching live data from PubMed...';
+function autoUpdateDailyPapers(isSilentLoad = false) {
+    let notif;
 
-    document.body.appendChild(notif);
+    if (!isSilentLoad) {
+        notif = document.createElement('div');
+        notif.style.position = 'fixed';
+        notif.style.top = '20px';
+        notif.style.right = '20px';
+        notif.style.background = 'var(--accent-1)';
+        notif.style.color = '#fff';
+        notif.style.padding = '1rem 2rem';
+        notif.style.borderRadius = '8px';
+        notif.style.zIndex = '9999';
+        notif.style.boxShadow = '0 10px 30px rgba(99, 102, 241, 0.4)';
+        notif.innerHTML = '<strong>⏰ 7:00 AM Auto-Update Triggered!</strong> Fetching live data from PubMed...';
+        document.body.appendChild(notif);
+    }
 
     const keywords = "HTLV OR \"adult T-cell leukemia\" OR \"viral oncology\"";
     const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(keywords)}&retmode=json&retmax=3&sort=date`;
@@ -676,17 +684,17 @@ function autoUpdateDailyPapers() {
             const ids = searchData.esearchresult.idlist.join(',');
             if (!ids) throw new Error("No IDs found");
             const summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids}&retmode=json`;
-            return fetch(summaryUrl).then(res => res.json()).then(summaryData => ({searchData, summaryData}));
+            return fetch(summaryUrl).then(res => res.json()).then(summaryData => ({ searchData, summaryData }));
         })
-        .then(({searchData, summaryData}) => {
+        .then(({ searchData, summaryData }) => {
             let fetchedCount = 0;
             for (const id of searchData.esearchresult.idlist) {
                 const paperInfo = summaryData.result[id];
                 let authors = paperInfo.authors ? paperInfo.authors.map(a => a.name).join(", ") : "Unknown Authors";
                 if (authors.length > 50) authors = authors.substring(0, 50) + "...";
-                
+
                 let pubDate = paperInfo.pubdate || new Date().toLocaleDateString();
-                
+
                 // Ensure we don't add duplicates
                 if (!papers.some(p => p.title === paperInfo.title)) {
                     papers.push({
@@ -724,16 +732,23 @@ function autoUpdateDailyPapers() {
             }
             if (fetchedCount > 0) {
                 renderPapers();
-                notif.innerHTML = `<strong>✅ Live Update Complete!</strong> Fetched ${fetchedCount} new papers.`;
+                if (!isSilentLoad && notif) {
+                    notif.innerHTML = `<strong>✅ Live Update Complete!</strong> Fetched ${fetchedCount} new papers.`;
+                    setTimeout(() => document.body.removeChild(notif), 3000);
+                }
             } else {
-                notif.innerHTML = `<strong>🤷 No New Papers!</strong> You already have the latest.`;
+                if (!isSilentLoad && notif) {
+                    notif.innerHTML = `<strong>🤷 No New Papers!</strong> You already have the latest.`;
+                    setTimeout(() => document.body.removeChild(notif), 3000);
+                }
             }
-            setTimeout(() => document.body.removeChild(notif), 3000);
         })
         .catch(err => {
             console.error(err);
-            notif.innerHTML = '<strong>❌ Auto-Update Failed!</strong> Could not connect to PubMed.';
-            setTimeout(() => document.body.removeChild(notif), 3000);
+            if (!isSilentLoad && notif) {
+                notif.innerHTML = '<strong>❌ Auto-Update Failed!</strong> Could not connect to PubMed.';
+                setTimeout(() => document.body.removeChild(notif), 3000);
+            }
         });
 }
 
