@@ -676,20 +676,30 @@ function autoUpdateDailyPapers(isSilentLoad = false) {
     }
 
     const keywords = "HTLV OR \"adult T-cell leukemia\" OR \"viral oncology\"";
-    const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(keywords)}&retmode=json&retmax=3&sort=date`;
+    const baseSearchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(keywords)}&retmode=json&retmax=3&sort=pub+date`;
+    // Using a reliable CORS proxy to prevent browser from blocking the NCBI PubMed requests on the live Vercel site
+    const searchUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(baseSearchUrl)}`;
 
     fetch(searchUrl)
         .then(res => res.json())
         .then(searchData => {
+            if (!searchData || !searchData.esearchresult || !searchData.esearchresult.idlist) {
+                throw new Error("Invalid response format from PubMed API");
+            }
             const ids = searchData.esearchresult.idlist.join(',');
             if (!ids) throw new Error("No IDs found");
-            const summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids}&retmode=json`;
+
+            const baseSummaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids}&retmode=json`;
+            const summaryUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(baseSummaryUrl)}`;
+
             return fetch(summaryUrl).then(res => res.json()).then(summaryData => ({ searchData, summaryData }));
         })
         .then(({ searchData, summaryData }) => {
             let fetchedCount = 0;
             for (const id of searchData.esearchresult.idlist) {
                 const paperInfo = summaryData.result[id];
+                if (!paperInfo) continue;
+
                 let authors = paperInfo.authors ? paperInfo.authors.map(a => a.name).join(", ") : "Unknown Authors";
                 if (authors.length > 50) authors = authors.substring(0, 50) + "...";
 
@@ -745,10 +755,20 @@ function autoUpdateDailyPapers(isSilentLoad = false) {
         })
         .catch(err => {
             console.error(err);
-            if (!isSilentLoad && notif) {
-                notif.innerHTML = '<strong>❌ Auto-Update Failed!</strong> Could not connect to PubMed.';
-                setTimeout(() => document.body.removeChild(notif), 3000);
+            if (!notif) {
+                // Force create the notification if it failed silently to show the exact error!
+                notif = document.createElement('div');
+                notif.style.position = 'fixed';
+                notif.style.top = '20px';
+                notif.style.right = '20px';
+                notif.style.padding = '1rem 2rem';
+                notif.style.borderRadius = '8px';
+                notif.style.zIndex = '9999';
+                document.body.appendChild(notif);
             }
+            notif.style.background = 'var(--accent-2)';
+            notif.innerHTML = `<strong>❌ Auto-Update Failed!</strong> ${err.message}`;
+            setTimeout(() => document.body.removeChild(notif), 5000);
         });
 }
 
