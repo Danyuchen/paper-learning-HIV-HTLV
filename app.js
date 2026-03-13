@@ -284,6 +284,7 @@ const closeModalBtn = document.getElementById('close-modal');
 // New Analyzer Elements
 const searchInput = document.getElementById('paper-search-input');
 const analyzeBtn = document.getElementById('analyze-btn');
+const manualUpdateBtn = document.getElementById('manual-update-btn');
 const statusDiv = document.getElementById('analysis-status');
 const statusText = document.getElementById('status-text');
 
@@ -621,6 +622,22 @@ analyzeBtn.addEventListener('click', () => {
     }, 1500); // Step 1 takes 1.5 seconds
 });
 
+if (manualUpdateBtn) {
+    manualUpdateBtn.addEventListener('click', () => {
+        // Show status visually right away
+        manualUpdateBtn.disabled = true;
+        manualUpdateBtn.style.opacity = '0.5';
+
+        // Let the auto update run (with its built-in visual notification)
+        autoUpdateDailyPapers(false);
+
+        // Re-enable in a few seconds just in case it takes a while
+        setTimeout(() => {
+            manualUpdateBtn.disabled = false;
+            manualUpdateBtn.style.opacity = '1';
+        }, 5000);
+    });
+}
 // Automatically fetch the latest papers on load quietly
 document.addEventListener('DOMContentLoaded', () => {
     // Initial render of hardcoded papers
